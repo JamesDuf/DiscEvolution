@@ -5,12 +5,38 @@
     "version": "0.2.0",
     "configurations": [
         {
+            "name": "DiscEvolution: Single simulation (active driver)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${file}",
+            "python": "${workspaceFolder}/.venv/bin/python",
+            "cwd": "${workspaceFolder}",
+            "args": [
+                "--config", "${input:simulationConfig}",
+                "--output_dir", "${workspaceFolder}/output/debug"
+            ],
+            "env": {
+                "PYTHONPATH": "${workspaceFolder}",
+                "PYTHONUNBUFFERED": "1"
+            },
+            "console": "integratedTerminal",
+            "justMyCode": false,
+            "stopOnEntry": true
+        },
+        {
             "name": "Python Debugger: Current File",
             "type": "debugpy",
             "request": "launch",
             "program": "${file}",
             "console": "integratedTerminal",
             "justMyCode": false
+        }
+    ],
+    "inputs": [
+        {
+            "id": "simulationConfig",
+            "type": "promptString",
+            "description": "Simulation JSON config path (absolute or relative to repository root)"
         }
     ]
 }
