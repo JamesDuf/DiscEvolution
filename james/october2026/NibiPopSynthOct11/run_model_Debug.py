@@ -731,6 +731,12 @@ def run_model(config, cli_output_dir=None):
             diag.attrs["delta_v_units"] = "AU/code time"
             diag.attrs["tf_tB_units"] = "code time; 1 year = 2*pi code time"
             diag.attrs["rho_peb_units"] = "Earth masses/AU^3"
+            # puberty growth diagnostics 
+            for name in ["a_frag_t", "a_drift", "a_frag_d"]:
+                    d = h5f.create_dataset(
+                        name, shape=(0, nR), maxshape=(None, nR), dtype="f8"
+                    )
+                    d.attrs["units"] = "cm"
 
             # ==================================================
             # Initial write at t = 0 (if not already included in tinterval)
@@ -787,6 +793,11 @@ def run_model(config, cli_output_dir=None):
                             d_iso[0] = M_iso
                 # Disk profiles
 
+                # Debug puberty growth 
+                eps_tot = disc.dust_frac[0] + disc.dust_frac[1]
+                a_frag_t = disc._frag_limit()
+                a_drift, a_frag_d = disc._drift_limit(eps_tot)
+
                 for name, arr in [
                     ("Sigma_G", disc.Sigma_G),
                     ("Sigma_dust", disc.Sigma_D[0]),
@@ -806,6 +817,9 @@ def run_model(config, cli_output_dir=None):
                     ("H", disc.H),
                     ("St", np.asarray(disc.Stokes())),
                     ("Sigma_grain_size", disc.grain_size[0]),
+                    ("a_frag_t", a_frag_t),
+                    ("a_drift", a_drift),
+                    ("a_frag_d", a_frag_d),
                                     ]:
                     d = h5f[name]
                     d.resize(1, axis=0)
@@ -1380,6 +1394,21 @@ def run_model(config, cli_output_dir=None):
                 h5f["Sigma_dust"].resize(s + 1, axis=0);            h5f["Sigma_dust"][s, :]  = disc.Sigma_D[0]
                 h5f["Sigma_pebbles"].resize(s + 1, axis=0);         h5f["Sigma_pebbles"][s,:]= disc.Sigma_D[1]
                 h5f["Sigma_pebble_size"].resize(s + 1, axis=0);     h5f["Sigma_pebble_size"][s,:] = disc.grain_size[1]
+
+                # Debug puberty Growth 
+                eps_tot = disc.dust_frac[0] + disc.dust_frac[1]
+                a_frag_t = disc._frag_limit()
+                a_drift, a_frag_d = disc._drift_limit(eps_tot)
+
+                for name, arr in [
+                    ("a_frag_t", a_frag_t),
+                    ("a_drift", a_drift),
+                    ("a_frag_d", a_frag_d),
+                ]:
+                    d = h5f[name]
+                    d.resize(s + 1, axis=0)
+                    d[s, :] = arr
+
                 if chemistry_params["on"]:
                     h5f["disk_atom_gas_abund"].resize(s + 1, axis=0);  h5f["disk_atom_gas_abund"][s, :, :] = disc.chem.gas.atomic_abundance().data
                     h5f["disk_mol_gas_abund"].resize(s + 1, axis=0);   h5f["disk_mol_gas_abund"][s, :, :]  = disc.chem.gas.data
